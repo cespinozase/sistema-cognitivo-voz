@@ -1,0 +1,9 @@
+{
+  "name": "Sistema Cognitivo de Análisis Acústico de la Voz",
+  "short_name": "Análisis Voz",
+  "description": "Entorno científico de análisis acústico vocal (F0, Jitter, Shimmer, HNR, CPPS, espectrogramas duales y Carta Vocálica).",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#04060d",
+  "theme_color": "#04060d"
+}

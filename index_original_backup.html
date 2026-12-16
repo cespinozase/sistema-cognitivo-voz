@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SISTEMA COGNITIVO DE ANÁLISIS ACÚSTICO DE LA VOZ</title>
+  <style>
+    /* ==========================================================================
+       PALETA FUTURISTA OSCURA DE LABORATORIO Y RESET TÉCNICO
+       ========================================================================== */
+    :root {
+      --bg-root: #060812;
+      --bg-panel: #0b0f1e;
+      --bg-panel-alt: #0e1326;
+      --bg-controls: #080b16;
+      --bg-canvas: #04060d;
+
+      --border-tech: rgba(0, 240, 255, 0.22);
+      --border-strong: rgba(0, 240, 255, 0.48);
+      --border-violet: rgba(138, 99, 255, 0.35);
+
+      --text-primary: #e2ecf8;
+      --text-secondary: #8b9bb4;
+      --text-muted: #56657d;
+
+      --cyan: #00f0ff;
+      --magenta: #ff2a85;
+      --violet: #8a63ff;
+      --green: #00ff9d;
+
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "Consolas", "JetBrains Mono", "Cascadia Mono", Menlo, Monaco, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      line-height: 1.2;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* ==========================================================================
+       ARQUITECTURA PRINCIPAL (OPTIMIZADA PARA 1366x768 SIN SCROLL)
+       ========================================================================== */
+    .app-shell {
+      display: grid;
+      grid-template-rows: 32px 1fr 104px 48px 42px 36px;
+      gap: 5px;
+      width: 100vw;
+      height: 100vh;
+      background-color: var(--bg-root);
+    }
+
+    .row-pad {
+      padding: 0 7px;
+      min-height: 0;
+    }
+
+    /* ==========================================================================
+       1. BARRA SUPERIOR COMPACTA
+       ========================================================================== */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-tech);
+    }
+
+    .top-bar__title {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .top-bar__right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .top-bar__meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .top-bar__meta strong {
+      color: var(--violet);
+      font-weight: 600;
+    }
+
+    .acq-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      background-color: #08121a;
+      border: 1px solid rgba(0, 255, 157, 0.28);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--green);
+    }
+
+    .acq-indicator--idle {
+      background-color: #0c1020;
+      border-color: var(--border-tech);
+      color: var(--text-secondary);
+    }
+
+    .acq-indicator__led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--green);
+    }
+
+    .acq-indicator--active .acq-indicator__led {
+      animation: ledBlink 0.8s steps(2, start) infinite;
+    }
+
+    .acq-indicator--idle .acq-indicator__led {
+      background-color: var(--text-muted);
+    }
+
+    @keyframes ledBlink {
+      0% { opacity: 1; }
+      50% { opacity: 0.2; }
+      100% { opacity: 1; }
+    }
+
+    /* ==========================================================================
+       PANEL BASE TÉCNICO
+       ========================================================================== */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .panel--flash {
+      border-color: var(--cyan);
+    }
+
+    .panel__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 22px;
+      min-height: 22px;
+      padding: 0 8px;
+      background-color: var(--bg-panel-alt);
+      border-bottom: 1px solid var(--border-tech);
+    }
+
+    .panel__title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .panel__sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .canvas-host {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      background-color: var(--bg-canvas);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ==========================================================================
+       2. ZONA PRINCIPAL SUPERIOR (68% ESPECTRAL | 32% DATOS ANALÍTICOS)
+       ========================================================================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 68% 1fr;
+      gap: 6px;
+      padding: 0 7px;
+      min-height: 0;
+    }
+
+    /* Columna izquierda: Espectrograma (~62%) + FFT Vertical (~38%) acoplados */
+    .spectral-pair {
+      display: grid;
+      grid-template-columns: 62% 38%;
+      height: 100%;
+      min-height: 0;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .spectral-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .spectral-pane--left {
+      border-right: 1px solid var(--border-tech);
+    }
+
+    /* Columna derecha: Carta Vocálica + Estadísticas/Tabla de Armónicos */
+    .analytics-col {
+      display: grid;
+      grid-template-rows: 46% 1fr;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    /* Carta vocálica con pie numérico compacto */
+    .vowel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 22px;
+      min-height: 22px;
+      padding: 0 8px;
+      background-color: var(--bg-panel-alt);
+      border-top: 1px solid var(--border-tech);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-primary);
+    }
+
+    .vowel-footer span.lbl {
+      color: var(--magenta);
+      font-weight: 700;
+    }
+
+    /* Estadísticas y Tabla de Armónicos */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px 6px;
+      background-color: #080c18;
+      border-bottom: 1px solid var(--border-tech);
+      font-family: var(--font-mono);
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-panel-alt);
+      border: 1px solid rgba(138, 99, 255, 0.22);
+      border-radius: 2px;
+      padding: 2px 5px;
+    }
+
+    .stat-box__k {
+      font-size: 8.5px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .stat-box__v {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .harmonics-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      padding: 2px 6px 4px 6px;
+      background-color: var(--bg-canvas);
+    }
+
+    .harmonics-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .harmonics-table th {
+      text-align: left;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-tech);
+      padding: 2px 4px;
+      text-transform: uppercase;
+    }
+
+    .harmonics-table th.num,
+    .harmonics-table td.num {
+      text-align: right;
+    }
+
+    .harmonics-table td {
+      padding: 1px 4px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .harmonics-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .harmonics-table td.h-id {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .harmonics-table td.h-note {
+      color: var(--violet);
+    }
+
+    .harmonics-table td.h-db {
+      color: var(--magenta);
+    }
+
+    /* ==========================================================================
+       3. GRÁFICA TEMPORAL DE RANGO LARGO (0.0s - 12.0s)
+       ========================================================================== */
+    .waveform-panel {
+      height: 100%;
+    }
+
+    /* ==========================================================================
+       4. FRANJA DE PARÁMETROS ACÚSTICOS (F0, Jitter, Shimmer, HNR, CPPS)
+       ========================================================================== */
+    .params-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      height: 100%;
+    }
+
+    .param-cell {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      border-radius: 2px;
+      padding: 2px 8px;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .param-cell--pulse {
+      border-color: var(--magenta);
+      background-color: #170d26;
+    }
+
+    .param-cell__label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .param-cell__val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 1px;
+    }
+
+    .param-cell__unit {
+      font-size: 9.5px;
+      font-weight: 400;
+      color: var(--cyan);
+      margin-left: 3px;
+    }
+
+    /* ==========================================================================
+       5. PANEL COGNITIVO COMPACTO
+       ========================================================================== */
+    .cognitive-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: 100%;
+      padding: 0 10px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-violet);
+      border-radius: 2px;
+    }
+
+    .cognitive-panel__left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .cognitive-panel__tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--violet);
+      text-transform: uppercase;
+      white-space: nowrap;
+      padding-right: 10px;
+      border-right: 1px solid var(--border-tech);
+    }
+
+    .cognitive-panel__msg {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cognitive-panel__status {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       6. BARRA DE CONTROLES INFERIOR
+       ========================================================================== */
+    .control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background-color: var(--bg-controls);
+      border-top: 1px solid var(--border-tech);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sci-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 10px;
+      background-color: var(--bg-panel-alt);
+      color: var(--text-primary);
+      border: 1px solid var(--border-tech);
+      border-radius: 2px;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      outline: none;
+      transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease;
+    }
+
+    .sci-btn svg {
+      width: 10px;
+      height: 10px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .sci-btn:hover {
+      background-color: #141c36;
+      border-color: var(--border-strong);
+      color: #ffffff;
+    }
+
+    .sci-btn:active {
+      transform: translateY(1px);
+    }
+
+    .sci-btn--active-green {
+      background-color: rgba(0, 255, 157, 0.12);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .sci-btn--active-cyan {
+      background-color: rgba(0, 240, 255, 0.14);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .sci-btn--active-magenta {
+      background-color: rgba(255, 42, 133, 0.16);
+      border-color: var(--magenta);
+      color: var(--magenta);
+    }
+
+    .sci-btn--active-violet {
+      background-color: rgba(138, 99, 255, 0.18);
+      border-color: var(--violet);
+      color: #c5b3ff;
+    }
+
+    .control-bar__note {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. BARRA SUPERIOR COMPACTA -->
+    <header class="top-bar">
+      <div class="top-bar__title">SISTEMA COGNITIVO DE ANÁLISIS ACÚSTICO DE LA VOZ</div>
+      <div class="top-bar__right">
+        <div class="top-bar__meta">
+          Fs: 16.0 kHz · 16-bit · RANGO: 12.0 s · <strong>DATOS SINTÉTICOS</strong>
+        </div>
+        <div class="acq-indicator acq-indicator--idle" id="acq-indicator">
+          <span class="acq-indicator__led"></span>
+          <span id="acq-indicator-text">EN ESPERA</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. ZONA PRINCIPAL SUPERIOR (IZQ 68% ESPECTRAL | DER 32% DATOS ANALÍTICOS) -->
+    <main class="main-grid">
+      <!-- COLUMNA IZQUIERDA: ESPECTROGRAMA + FFT VERTICAL ACOPLADOS -->
+      <section class="spectral-pair" id="spectral-pair">
+        <!-- a) ESPECTROGRAMA -->
+        <div class="spectral-pane spectral-pane--left">
+          <div class="panel__header">
+            <span class="panel__title">ESPECTROGRAMA · ARMÓNICOS H1–H7</span>
+            <span class="panel__sub">100–4000 Hz · STFT sintético</span>
+          </div>
+          <div class="canvas-host">
+            <canvas id="canvas-spectrogram"></canvas>
+          </div>
+        </div>
+
+        <!-- b) ESPECTRO FFT VERTICAL -->
+        <div class="spectral-pane" id="pane-fft">
+          <div class="panel__header">
+            <span class="panel__title">ESPECTRO FFT VERTICAL</span>
+            <span class="panel__sub" id="fft-sub-label">Envolvente: ON</span>
+          </div>
+          <div class="canvas-host">
+            <canvas id="canvas-fft"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: CARTA VOCÁLICA + ESTADÍSTICAS Y TABLA DE ARMÓNICOS -->
+      <aside class="analytics-col">
+        <!-- a) CARTA VOCÁLICA (F1 vs F2) -->
+        <div class="panel">
+          <div class="panel__header">
+            <span class="panel__title">CARTA VOCÁLICA (F1 vs F2)</span>
+            <span class="panel__sub">Resonancias del tracto vocal</span>
+          </div>
+          <div class="canvas-host">
+            <canvas id="canvas-vowel"></canvas>
+          </div>
+          <div class="vowel-footer">
+            <span><span class="lbl">fR1:</span> <span id="read-fr1">520 Hz (C5)</span></span>
+            <span><span class="lbl">fR2:</span> <span id="read-fr2">1540 Hz (G6)</span></span>
+          </div>
+        </div>
+
+        <!-- b) ESTADÍSTICAS Y TABLA DE ARMÓNICOS -->
+        <div class="panel">
+          <div class="panel__header">
+            <span class="panel__title">ESTADÍSTICAS Y ARMÓNICOS</span>
+            <span class="panel__sub">H1–H7 · Lectura sincronizada</span>
+          </div>
+          <div class="stats-strip">
+            <div class="stat-box">
+              <span class="stat-box__k">Posición</span>
+              <span class="stat-box__v" id="stat-time">4.25 s</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-box__k">Pitch Inst.</span>
+              <span class="stat-box__v" id="stat-pitch">440.0 Hz · A4</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-box__k">Pitch Medio</span>
+              <span class="stat-box__v" id="stat-mean-pitch">418.6 Hz</span>
+            </div>
+          </div>
+          <div class="harmonics-wrap">
+            <table class="harmonics-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nota</th>
+                  <th class="num">Frec (Hz)</th>
+                  <th class="num">Intensidad (dB)</th>
+                </tr>
+              </thead>
+              <tbody id="harmonics-tbody">
+                <!-- Generado dinámicamente con H1 a H7 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 3. GRÁFICA TEMPORAL DE RANGO LARGO (0.0s a 12.0s) -->
+    <section class="row-pad">
+      <div class="panel waveform-panel">
+        <div class="panel__header">
+          <span class="panel__title">SEÑAL DE VOZ · DOMINIO TEMPORAL (RANGO EXTENDIDO 0.0 – 12.0 s)</span>
+          <span class="panel__sub">Ventana activa sincronizada · Clic para posicionar cursor</span>
+        </div>
+        <div class="canvas-host">
+          <canvas id="canvas-waveform"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FILA DE PARÁMETROS ACÚSTICOS -->
+    <section class="row-pad">
+      <div class="params-bar">
+        <div class="param-cell" id="cell-f0">
+          <span class="param-cell__label">F0</span>
+          <span class="param-cell__val"><span id="val-f0">440.0</span><span class="param-cell__unit">Hz</span></span>
+        </div>
+        <div class="param-cell" id="cell-jitter">
+          <span class="param-cell__label">Jitter</span>
+          <span class="param-cell__val"><span id="val-jitter">0.38</span><span class="param-cell__unit">%</span></span>
+        </div>
+        <div class="param-cell" id="cell-shimmer">
+          <span class="param-cell__label">Shimmer</span>
+          <span class="param-cell__val"><span id="val-shimmer">1.94</span><span class="param-cell__unit">%</span></span>
+        </div>
+        <div class="param-cell" id="cell-hnr">
+          <span class="param-cell__label">HNR</span>
+          <span class="param-cell__val"><span id="val-hnr">23.4</span><span class="param-cell__unit">dB</span></span>
+        </div>
+        <div class="param-cell" id="cell-cpps">
+          <span class="param-cell__label">CPPS</span>
+          <span class="param-cell__val"><span id="val-cpps">15.6</span><span class="param-cell__unit">dB</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PANEL COGNITIVO COMPACTO -->
+    <section class="row-pad">
+      <div class="cognitive-panel">
+        <div class="cognitive-panel__left">
+          <span class="cognitive-panel__tag">MOTOR COGNITIVO · INTERPRETACIÓN</span>
+          <span class="cognitive-panel__msg" id="cog-msg">Sistema en espera. Muestra vocal sintética de 12.0 s cargada para inspección espectral.</span>
+        </div>
+        <span class="cognitive-panel__status" id="cog-status">MODO: EN ESPERA</span>
+      </div>
+    </section>
+
+    <!-- 6. BARRA DE CONTROLES INFERIOR -->
+    <footer class="control-bar">
+      <div class="control-group">
+        <button class="sci-btn" id="btn-acquire" type="button">
+          <svg viewBox="0 0 12 12"><polygon points="2,1 11,6 2,11" /></svg>
+          ADQUIRIR
+        </button>
+        <button class="sci-btn sci-btn--active-cyan" id="btn-stop" type="button">
+          <svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" /></svg>
+          DETENER
+        </button>
+        <button class="sci-btn sci-btn--active-magenta" id="btn-fft" type="button">
+          <svg viewBox="0 0 12 12"><path d="M1 10 L3 10 L4.5 2.5 L6.5 7.5 L8 4.5 L9.5 10 L11 10" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+          FFT
+        </button>
+        <button class="sci-btn" id="btn-analyze" type="button">
+          <svg viewBox="0 0 12 12"><rect x="1.5" y="6" width="2" height="4.5" /><rect x="5" y="3" width="2" height="7.5" /><rect x="8.5" y="1.5" width="2" height="9" /></svg>
+          ANALIZAR
+        </button>
+        <button class="sci-btn" id="btn-compare" type="button">
+          <svg viewBox="0 0 12 12"><line x1="1" y1="4" x2="11" y2="4" stroke="currentColor" stroke-width="1.4" /><line x1="1" y1="8.5" x2="11" y2="8.5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2,1.5" /></svg>
+          COMPARAR
+        </button>
+      </div>
+      <div class="control-bar__note">SIMULACIÓN VISUAL SINTÉTICA · SIN PROCESAMIENTO REAL</div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * SISTEMA COGNITIVO DE ANÁLISIS ACÚSTICO DE LA VOZ
+     * Interfaz científica autocontenida con datos sintéticos de demostración.
+     * Sin librerías externas, sin DSP real, sin base de datos.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTES DEL MODELO ACÚSTICO SINTÉTICO (RANGO 12.0 s, 100 - 4000 Hz)
+      // =========================================================================
+      const DURATION = 12.0;        // Rango temporal total en segundos
+      const WINDOW_SPAN = 5.0;      // Ventana visible en el espectrograma (s)
+      const F_MIN = 100;            // Frecuencia mínima eje vertical (Hz)
+      const F_MAX = 4000;           // Frecuencia máxima eje vertical (Hz)
+      const DB_MIN = -80;           // Intensidad mínima FFT (dB)
+      const DB_MAX = -10;           // Intensidad máxima FFT (dB)
+
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+      // Estado interactivo de la interfaz
+      const state = {
+        isAcquiring: false,
+        cursorTime: 4.35,           // Posición actual del cursor (0 a 12 s)
+        showEnvelope: true,         // Botón FFT: alterna envolvente/peak-hold
+        compareMode: false,         // Botón COMPARAR: traza espectral de referencia en violeta
+        lastTs: 0,
+        rafId: null,
+        specCache: null,            // Offscreen canvas para render fluido del espectrograma
+        specCacheKey: ''
+      };
+
+      // Referencias DOM
+      const cSpec  = document.getElementById('canvas-spectrogram');
+      const cFFT   = document.getElementById('canvas-fft');
+      const cVowel = document.getElementById('canvas-vowel');
+      const cWave  = document.getElementById('canvas-waveform');
+
+      const acqInd      = document.getElementById('acq-indicator');
+      const acqIndText  = document.getElementById('acq-indicator-text');
+      const fftSubLabel = document.getElementById('fft-sub-label');
+      const readFR1     = document.getElementById('read-fr1');
+      const readFR2     = document.getElementById('read-fr2');
+      const statTime    = document.getElementById('stat-time');
+      const statPitch   = document.getElementById('stat-pitch');
+      const statMean    = document.getElementById('stat-mean-pitch');
+      const harmTbody   = document.getElementById('harmonics-tbody');
+      const cogMsg      = document.getElementById('cog-msg');
+      const cogStatus   = document.getElementById('cog-status');
+
+      const btnAcquire = document.getElementById('btn-acquire');
+      const btnStop    = document.getElementById('btn-stop');
+      const btnFFT     = document.getElementById('btn-fft');
+      const btnAnalyze = document.getElementById('btn-analyze');
+      const btnCompare = document.getElementById('btn-compare');
+
+      const paramCells = {
+        f0:      { val: document.getElementById('val-f0'),      cell: document.getElementById('cell-f0') },
+        jitter:  { val: document.getElementById('val-jitter'),  cell: document.getElementById('cell-jitter') },
+        shimmer: { val: document.getElementById('val-shimmer'), cell: document.getElementById('cell-shimmer') },
+        hnr:     { val: document.getElementById('val-hnr'),     cell: document.getElementById('cell-hnr') },
+        cpps:    { val: document.getElementById('val-cpps'),    cell: document.getElementById('cell-cpps') }
+      };
+
+      // =========================================================================
+      // FUNCIONES AUXILIARES (HDPI, NOTA MUSICAL, MODELO VOCAL SINTÉTICO)
+      // =========================================================================
+      function fitCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(rect.width * dpr));
+        const h = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w: rect.width, h: rect.height, dpr };
+      }
+
+      function hzToNote(freq) {
+        if (!freq || freq <= 20) return { label: '--', full: '--' };
+        const midiFloat = 69 + 12 * Math.log2(freq / 440);
+        const midi = Math.round(midiFloat);
+        const cents = Math.round((midiFloat - midi) * 100);
+        const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const oct = Math.floor(midi / 12) - 1;
+        const sign = cents >= 0 ? '+' : '';
+        return {
+          label: `${name}${oct}`,
+          full: `${name}${oct}${sign}${cents}ct`
+        };
+      }
+
+      // Escala vertical compartida (100 Hz a 4000 Hz) entre Espectrograma y FFT Vertical
+      function freqToY(freq, padT, plotH) {
+        const norm = (freq - F_MIN) / (F_MAX - F_MIN);
+        return padT + (1 - norm) * plotH;
+      }
+
+      function yToFreq(y, padT, plotH) {
+        const norm = 1 - (y - padT) / plotH;
+        return F_MIN + norm * (F_MAX - F_MIN);
+      }
+
+      // Envolvente de energía vocal a lo largo de 12.0 s (frases y pausas)
+      function getVoiceActivity(t) {
+        const segs = [
+          { a: 0.35, b: 2.65, peak: 0.85 },
+          { a: 3.10, b: 8.65, peak: 1.00 }, // Frase larga sostenida principal
+          { a: 9.20, b: 11.45, peak: 0.78 }
+        ];
+        let env = 0;
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          if (t >= s.a && t <= s.b) {
+            const fadeIn = Math.min(1, (t - s.a) / 0.22);
+            const fadeOut = Math.min(1, (s.b - t) / 0.28);
+            env = Math.max(env, s.peak * fadeIn * fadeOut);
+          }
+        }
+        return env;
+      }
+
+      // Trayectoria sintética de F0 (Hz) con pasos melódicos y vibrato natural (~5.6 Hz)
+      function getSyntheticF0(t) {
+        let base = 392.0; // G4
+        if (t < 1.5) base = 370.0;
+        else if (t < 3.1) base = 415.3;
+        else if (t < 4.8) base = 493.88; // B4
+        else if (t < 6.7) base = 440.0;  // A4
+        else if (t < 8.7) base = 523.25; // C5
+        else if (t < 10.3) base = 466.16;
+        else base = 392.0;
+
+        // Suavizado ligero en transiciones + vibrato realista
+        const vibrato = 9.5 * Math.sin(2 * Math.PI * 5.6 * t) * getVoiceActivity(t);
+        const drift = 4.2 * Math.sin(2 * Math.PI * 0.35 * t);
+        return base + vibrato + drift;
+      }
+
+      // Formantes sintéticos F1 y F2 (Hz) que evolucionan suavemente entre vocales
+      function getSyntheticFormants(t) {
+        const f1 = 560 + 210 * Math.sin(0.55 * t + 0.4) + 55 * Math.cos(1.3 * t);
+        const f2 = 1480 + 520 * Math.cos(0.42 * t - 0.3) + 110 * Math.sin(1.1 * t);
+        const f3 = 2780 + 180 * Math.sin(0.38 * t);
+        return {
+          f1: Math.max(260, Math.min(920, f1)),
+          f2: Math.max(680, Math.min(2320, f2)),
+          f3: f3
+        };
+      }
+
+      // Magnitud espectral (dB) en una frecuencia dada f (Hz) y tiempo t (s)
+      function getSpectralEnvelopeDb(f, formants) {
+        const g1 = 30 * Math.exp(-Math.pow((f - formants.f1) / 220, 2));
+        const g2 = 25 * Math.exp(-Math.pow((f - formants.f2) / 340, 2));
+        const g3 = 17 * Math.exp(-Math.pow((f - formants.f3) / 480, 2));
+        const tilt = -64 - (f / 4000) * 14;
+        return Math.max(DB_MIN + 2, Math.min(DB_MAX - 2, tilt + g1 + g2 + g3));
+      }
+
+      function getFFTMagnitudeDb(f, t, isRef) {
+        const ts = isRef ? (t + 1.35) % DURATION : t;
+        const act = Math.max(0.15, getVoiceActivity(ts));
+        const f0 = getSyntheticF0(ts) * (isRef ? 0.94 : 1.0);
+        const formants = getSyntheticFormants(ts);
+        const envDb = getSpectralEnvelopeDb(f, formants);
+
+        // Contribución de armónicos H1..H8
+        let harmPeak = 0;
+        for (let k = 1; k <= 8; k++) {
+          const fk = k * f0;
+          const bw = 24 + k * 4.5;
+          const d = (f - fk) / bw;
+          const p = Math.exp(-d * d);
+          if (p > harmPeak) harmPeak = p;
+        }
+
+        const noise = Math.sin(f * 0.17 + ts * 19.3) * 1.4;
+        const db = (DB_MIN + 5) + act * (harmPeak * (envDb - DB_MIN + 14) + (envDb - DB_MIN) * 0.22) + noise;
+        return Math.max(DB_MIN, Math.min(DB_MAX, db));
+      }
+
+      // Ventana temporal visible en el espectrograma alrededor del cursor
+      function getSpecWindow() {
+        let start = state.cursorTime - WINDOW_SPAN * 0.5;
+        if (start < 0) start = 0;
+        if (start + WINDOW_SPAN > DURATION) start = DURATION - WINDOW_SPAN;
+        return { start, end: start + WINDOW_SPAN };
+      }
+
+      // =========================================================================
+      // MAPA DE COLOR FUTURISTA (ESPECTROGRAMA)
+      // negro -> azul profundo -> violeta -> cian eléctrico -> magenta/blanco
+      // =========================================================================
+      function colorMapFuturistic(val) {
+        const v = Math.max(0, Math.min(1, val));
+        let r = 0, g = 0, b = 0;
+        if (v < 0.22) {
+          const k = v / 0.22;
+          r = Math.floor(6 + 12 * k);
+          g = Math.floor(8 + 14 * k);
+          b = Math.floor(18 + 80 * k);
+        } else if (v < 0.48) {
+          const k = (v - 0.22) / 0.26;
+          r = Math.floor(18 + 95 * k);
+          g = Math.floor(22 + 30 * k);
+          b = Math.floor(98 + 135 * k);
+        } else if (v < 0.76) {
+          const k = (v - 0.48) / 0.28;
+          r = Math.floor(113 - 113 * k);
+          g = Math.floor(52 + 188 * k);
+          b = Math.floor(233 + 22 * k);
+        } else {
+          const k = (v - 0.76) / 0.24;
+          r = Math.floor(255 * k);
+          g = Math.floor(240 - 180 * k + 180 * k * k);
+          b = Math.floor(255 - 110 * k + 110 * k * k);
+        }
+        return [r, g, b];
+      }
+
+      // =========================================================================
+      // 1. RENDER: ESPECTROGRAMA (CON 7 ARMÓNICOS CLAROS H1-H7)
+      // =========================================================================
+      function drawSpectrogram() {
+        const { w, h, dpr } = fitCanvas(cSpec);
+        const ctx = cSpec.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const padL = 44, padR = 6, padT = 8, padB = 22;
+        const plotW = Math.max(10, Math.floor(w - padL - padR));
+        const plotH = Math.max(10, Math.floor(h - padT - padB));
+        const win = getSpecWindow();
+
+        ctx.fillStyle = '#04060d';
+        ctx.fillRect(0, 0, w, h);
+
+        // Render de imagen espectral en resolución optimizada
+        const imgW = Math.min(plotW, 280);
+        const imgH = Math.min(plotH, 180);
+        const key = `${imgW}x${imgH}_${win.start.toFixed(2)}`;
+
+        if (!state.specCache || state.specCacheKey !== key) {
+          const off = document.createElement('canvas');
+          off.width = imgW;
+          off.height = imgH;
+          const octx = off.getContext('2d');
+          const img = octx.createImageData(imgW, imgH);
+          const data = img.data;
+
+          for (let x = 0; x < imgW; x++) {
+            const t = win.start + (x / imgW) * WINDOW_SPAN;
+            const act = getVoiceActivity(t);
+            const f0 = getSyntheticF0(t);
+            const formants = getSyntheticFormants(t);
+
+            for (let y = 0; y < imgH; y++) {
+              const freq = F_MIN + (1 - y / imgH) * (F_MAX - F_MIN);
+              let energy = 0.04;
+
+              if (act > 0.02) {
+                // 7 armónicos nítidos con modulación de vibrato
+                let bestH = 0;
+                for (let k = 1; k <= 7; k++) {
+                  const fk = k * f0;
+                  const width = 26 + k * 4;
+                  const d = (freq - fk) / width;
+                  const val = Math.exp(-d * d) * (1.0 - (k - 1) * 0.075);
+                  if (val > bestH) bestH = val;
+                }
+                const envBoost =
+                  0.65 +
+                  0.45 * Math.exp(-Math.pow((freq - formants.f1) / 300, 2)) +
+                  0.40 * Math.exp(-Math.pow((freq - formants.f2) / 420, 2)) +
+                  0.25 * Math.exp(-Math.pow((freq - formants.f3) / 520, 2));
+
+                const grain = ((Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1) * 0.06;
+                energy = act * bestH * envBoost + Math.abs(grain) * act;
+              }
+
+              const [r, g, b] = colorMapFuturistic(energy);
+              const idx = (y * imgW + x) * 4;
+              data[idx] = r;
+              data[idx + 1] = g;
+              data[idx + 2] = b;
+              data[idx + 3] = 255;
+            }
+          }
+          octx.putImageData(img, 0, 0);
+          state.specCache = off;
+          state.specCacheKey = key;
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(state.specCache, padL, padT, plotW, plotH);
+
+        // Cuadrícula técnica tenue compartida
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.12)';
+        ctx.lineWidth = 1;
+        const freqTicks = [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000];
+        ctx.beginPath();
+        for (let i = 0; i < freqTicks.length; i++) {
+          const y = Math.round(freqToY(freqTicks[i], padT, plotH)) + 0.5;
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+        }
+        for (let s = 0; s <= 5; s++) {
+          const x = Math.round(padL + (plotW * s) / 5) + 0.5;
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+        }
+        ctx.stroke();
+
+        // Cursor vertical sincronizado
+        const curX = padL + ((state.cursorTime - win.start) / WINDOW_SPAN) * plotW;
+        ctx.strokeStyle = '#00ff9d';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + plotH);
+        ctx.stroke();
+
+        // Borde área espectrograma
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padL + 0.5, padT + 0.5, plotW, plotH);
+
+        // Etiquetas eje Y (Frecuencia en Hz)
+        ctx.fillStyle = '#8b9bb4';
+        ctx.font = '9.5px Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < freqTicks.length; i++) {
+          const y = freqToY(freqTicks[i], padT, plotH);
+          ctx.fillText(freqTicks[i] + '', padL - 5, y);
+        }
+
+        // Etiquetas eje X (Tiempo en s)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let s = 0; s <= 5; s++) {
+          const x = padL + (plotW * s) / 5;
+          const tVal = (win.start + (WINDOW_SPAN * s) / 5).toFixed(1) + 's';
+          ctx.fillText(tVal, x, padT + plotH + 5);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 2. RENDER: ESPECTRO FFT VERTICAL (ALINEADO 1:1 EN FRECUENCIA)
+      // =========================================================================
+      function drawVerticalFFT() {
+        const { w, h, dpr } = fitCanvas(cFFT);
+        const ctx = cFFT.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Mismos padT y padB que el espectrograma para alineación exacta 1:1
+        const padL = 8, padR = 12, padT = 8, padB = 22;
+        const plotW = Math.max(10, w - padL - padR);
+        const plotH = Math.max(10, h - padT - padB);
+
+        ctx.fillStyle = '#04060d';
+        ctx.fillRect(0, 0, w, h);
+
+        const dbToX = (db) => padL + ((db - DB_MIN) / (DB_MAX - DB_MIN)) * plotW;
+
+        // Cuadrícula técnica
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const freqTicks = [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000];
+        for (let i = 0; i < freqTicks.length; i++) {
+          const y = Math.round(freqToY(freqTicks[i], padT, plotH)) + 0.5;
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+        }
+        const dbTicks = [-80, -60, -40, -20, -10];
+        for (let i = 0; i < dbTicks.length; i++) {
+          const x = Math.round(dbToX(dbTicks[i])) + 0.5;
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+        }
+        ctx.stroke();
+
+        const steps = Math.max(180, Math.floor(plotH));
+        const t = state.cursorTime;
+        const f0 = getSyntheticF0(t);
+        const formants = getSyntheticFormants(t);
+
+        // Traza de comparación en violeta luminoso (si COMPARAR está activo)
+        if (state.compareMode) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(138, 99, 255, 0.78)';
+          ctx.lineWidth = 1.15;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const y = padT + (i / steps) * plotH;
+            const freq = yToFreq(y, padT, plotH);
+            const db = getFFTMagnitudeDb(freq, t, true);
+            const x = dbToX(db);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Relleno sutil bajo la traza FFT en cian eléctrico
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        for (let i = 0; i <= steps; i++) {
+          const y = padT + (i / steps) * plotH;
+          const freq = yToFreq(y, padT, plotH);
+          const db = getFFTMagnitudeDb(freq, t, false);
+          ctx.lineTo(dbToX(db), y);
+        }
+        ctx.lineTo(padL, padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.14)';
+        ctx.fill();
+
+        // Traza principal FFT en cian eléctrico
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const y = padT + (i / steps) * plotH;
+          const freq = yToFreq(y, padT, plotH);
+          const db = getFFTMagnitudeDb(freq, t, false);
+          const x = dbToX(db);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Curva envolvente espectral / formantes en magenta neón (#ff2a85)
+        if (state.showEnvelope) {
+          ctx.strokeStyle = '#ff2a85';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const y = padT + (i / steps) * plotH;
+            const freq = yToFreq(y, padT, plotH);
+            const envDb = getSpectralEnvelopeDb(freq, formants);
+            const x = dbToX(envDb);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Etiquetas de picos armónicos H1 a H7
+        ctx.font = '9.5px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (let k = 1; k <= 7; k++) {
+          const fk = k * f0;
+          if (fk >= F_MIN && fk <= F_MAX) {
+            const y = freqToY(fk, padT, plotH);
+            const db = getFFTMagnitudeDb(fk, t, false);
+            const x = dbToX(db);
+            ctx.fillStyle = '#00ff9d';
+            ctx.beginPath();
+            ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#e2ecf8';
+            ctx.fillText(`H${k}`, Math.min(padL + plotW - 18, x + 5), y);
+          }
+        }
+
+        // Recuadro técnico discreto en esquina inferior derecha (Pitch, Nota, dB)
+        const noteInfo = hzToNote(f0);
+        const h1Db = getFFTMagnitudeDb(f0, t, false).toFixed(1);
+        const boxW = 104, boxH = 44;
+        const bx = padL + plotW - boxW - 4;
+        const by = padT + plotH - boxH - 4;
+        ctx.fillStyle = 'rgba(11, 15, 30, 0.90)';
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+        ctx.strokeRect(bx + 0.5, by + 0.5, boxW, boxH);
+
+        ctx.fillStyle = '#00f0ff';
+        ctx.font = '9.5px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`Pitch: ${f0.toFixed(1)} Hz`, bx + 5, by + 4);
+        ctx.fillStyle = '#c5b3ff';
+        ctx.fillText(`Nota:  ${noteInfo.full}`, bx + 5, by + 17);
+        ctx.fillStyle = '#ff2a85';
+        ctx.fillText(`Nivel: ${h1Db} dB`, bx + 5, by + 30);
+
+        // Borde y eje X (Intensidad dB)
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+        ctx.strokeRect(padL + 0.5, padT + 0.5, plotW, plotH);
+
+        ctx.fillStyle = '#8b9bb4';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let i = 0; i < dbTicks.length; i++) {
+          const x = dbToX(dbTicks[i]);
+          ctx.fillText(dbTicks[i] + 'dB', x, padT + plotH + 5);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 3. RENDER: CARTA VOCÁLICA (VOWEL CHART - F1 vs F2)
+      // =========================================================================
+      function drawVowelChart() {
+        const { w, h, dpr } = fitCanvas(cVowel);
+        const ctx = cVowel.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const padL = 38, padR = 10, padT = 8, padB = 20;
+        const plotW = Math.max(10, w - padL - padR);
+        const plotH = Math.max(10, h - padT - padB);
+
+        ctx.fillStyle = '#04060d';
+        ctx.fillRect(0, 0, w, h);
+
+        // Ejes: X = F1 (200..1000 Hz), Y = F2 (400..2500 Hz)
+        const f1ToX = (f1) => padL + ((f1 - 200) / 800) * plotW;
+        const f2ToY = (f2) => padT + (1 - (f2 - 400) / 2100) * plotH;
+
+        // Cuadrícula
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.11)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const xTicks = [200, 400, 600, 800, 1000];
+        for (let i = 0; i < xTicks.length; i++) {
+          const x = Math.round(f1ToX(xTicks[i])) + 0.5;
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+        }
+        const yTicks = [500, 1000, 1500, 2000, 2500];
+        for (let i = 0; i < yTicks.length; i++) {
+          const y = Math.round(f2ToY(yTicks[i])) + 0.5;
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+        }
+        ctx.stroke();
+
+        // Posiciones de referencia de vocales (i, e, ε, a, ɔ, o, u)
+        const vowels = [
+          { sym: 'i', f1: 280, f2: 2250 },
+          { sym: 'e', f1: 400, f2: 2050 },
+          { sym: 'ε', f1: 550, f2: 1800 },
+          { sym: 'a', f1: 780, f2: 1250 },
+          { sym: 'ɔ', f1: 600, f2: 920 },
+          { sym: 'o', f1: 450, f2: 800 },
+          { sym: 'u', f1: 310, f2: 720 }
+        ];
+
+        // Polígono sutil del espacio vocálico
+        ctx.strokeStyle = 'rgba(138, 99, 255, 0.25)';
+        ctx.beginPath();
+        for (let i = 0; i < vowels.length; i++) {
+          const vx = f1ToX(vowels[i].f1);
+          const vy = f2ToY(vowels[i].f2);
+          if (i === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.font = 'bold 11px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(226, 236, 248, 0.65)';
+        for (let i = 0; i < vowels.length; i++) {
+          ctx.fillText(vowels[i].sym, f1ToX(vowels[i].f1), f2ToY(vowels[i].f2));
+        }
+
+        // Punto luminoso dinámico y retícula para resonancia actual (fR1, fR2)
+        const formants = getSyntheticFormants(state.cursorTime);
+        const px = f1ToX(formants.f1);
+        const py = f2ToY(formants.f2);
+
+        ctx.strokeStyle = 'rgba(255, 42, 133, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(padL + plotW, py);
+        ctx.moveTo(px, padT);
+        ctx.lineTo(px, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.28)';
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#00f0ff';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Borde y etiquetas de ejes
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+        ctx.strokeRect(padL + 0.5, padT + 0.5, plotW, plotH);
+
+        ctx.fillStyle = '#8b9bb4';
+        ctx.font = '9px Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < yTicks.length; i++) {
+          ctx.fillText(yTicks[i] + '', padL - 4, f2ToY(yTicks[i]));
+        }
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let i = 0; i < xTicks.length; i++) {
+          ctx.fillText(xTicks[i] + '', f1ToX(xTicks[i]), padT + plotH + 4);
+        }
+
+        // Actualizar pie numérico fR1 y fR2
+        readFR1.textContent = `${Math.round(formants.f1)} Hz (${hzToNote(formants.f1).label})`;
+        readFR2.textContent = `${Math.round(formants.f2)} Hz (${hzToNote(formants.f2).label})`;
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 4. RENDER: GRÁFICA TEMPORAL DE RANGO LARGO (0.0 s - 12.0 s)
+      // =========================================================================
+      function drawLongWaveform() {
+        const { w, h, dpr } = fitCanvas(cWave);
+        const ctx = cWave.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const padL = 44, padR = 12, padT = 6, padB = 18;
+        const plotW = Math.max(10, w - padL - padR);
+        const plotH = Math.max(10, h - padT - padB);
+        const midY = padT + plotH / 2;
+
+        ctx.fillStyle = '#04060d';
+        ctx.fillRect(0, 0, w, h);
+
+        // Cuadrícula técnica (cada 1.0 s)
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let s = 0; s <= 12; s++) {
+          const x = Math.round(padL + (plotW * s) / 12) + 0.5;
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+        }
+        ctx.moveTo(padL, Math.round(midY) + 0.5);
+        ctx.lineTo(padL + plotW, Math.round(midY) + 0.5);
+        ctx.stroke();
+
+        // Región de ventana activa sincronizada con el espectrograma
+        const win = getSpecWindow();
+        const wx1 = padL + (win.start / DURATION) * plotW;
+        const wx2 = padL + (win.end / DURATION) * plotW;
+        ctx.fillStyle = 'rgba(138, 99, 255, 0.12)';
+        ctx.fillRect(wx1, padT, wx2 - wx1, plotH);
+        ctx.strokeStyle = 'rgba(138, 99, 255, 0.55)';
+        ctx.strokeRect(wx1 + 0.5, padT + 0.5, wx2 - wx1, plotH);
+
+        // Trazado de la forma de onda vocal de 12.0 s
+        const cols = Math.floor(plotW);
+        for (let i = 0; i < cols; i++) {
+          const t = (i / cols) * DURATION;
+          const act = getVoiceActivity(t);
+          const mod = 0.55 + 0.45 * Math.abs(Math.sin(t * 21.3) * Math.cos(t * 7.7));
+          const amp = act * mod * (plotH * 0.44);
+          const x = padL + i;
+          const inWin = t >= win.start && t <= win.end;
+
+          ctx.strokeStyle = inWin ? '#ff2a85' : '#00f0ff';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, midY - amp);
+          ctx.lineTo(x + 0.5, midY + amp);
+          ctx.stroke();
+        }
+
+        // Cursor vertical sincronizado
+        const curX = padL + (state.cursorTime / DURATION) * plotW;
+        ctx.strokeStyle = '#00ff9d';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + plotH);
+        ctx.stroke();
+
+        // Borde y ejes
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padL + 0.5, padT + 0.5, plotW, plotH);
+
+        ctx.fillStyle = '#8b9bb4';
+        ctx.font = '9px Consolas, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+1.0', padL - 5, padT + 5);
+        ctx.fillText(' 0.0', padL - 5, midY);
+        ctx.fillText('-1.0', padL - 5, padT + plotH - 5);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let s = 0; s <= 12; s += 2) {
+          const x = padL + (plotW * s) / 12;
+          ctx.fillText(s.toFixed(1) + 's', x, padT + plotH + 4);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 5. ACTUALIZACIÓN DE ESTADÍSTICAS, TABLA DE ARMÓNICOS Y PARÁMETROS
+      // =========================================================================
+      function updateAnalyticsReadouts() {
+        const t = state.cursorTime;
+        const f0 = getSyntheticF0(t);
+        const note = hzToNote(f0);
+
+        statTime.textContent = `${t.toFixed(2)} s`;
+        statPitch.textContent = `${f0.toFixed(1)} Hz · ${note.label}`;
+        statMean.textContent = `${(428.4 + Math.sin(t * 0.4) * 3.2).toFixed(1)} Hz`;
+
+        // Tabla de 7 armónicos (H1 a H7)
+        let rowsHtml = '';
+        for (let k = 1; k <= 7; k++) {
+          const fk = k * f0;
+          const nInfo = hzToNote(fk);
+          const db = getFFTMagnitudeDb(fk, t, false);
+          rowsHtml += `
+            <tr>
+              <td class="h-id">H${k}</td>
+              <td class="h-note">${nInfo.full}</td>
+              <td class="num">${fk.toFixed(1)}</td>
+              <td class="num h-db">${db.toFixed(1)}</td>
+            </tr>
+          `;
+        }
+        harmTbody.innerHTML = rowsHtml;
+        paramCells.f0.val.textContent = f0.toFixed(1);
+      }
+
+      // =========================================================================
+      // RENDERIZADO GLOBAL Y BUCLE DE ANIMACIÓN
+      // =========================================================================
+      function renderAll() {
+        drawSpectrogram();
+        drawVerticalFFT();
+        drawVowelChart();
+        drawLongWaveform();
+        updateAnalyticsReadouts();
+      }
+
+      function tick(ts) {
+        if (!state.isAcquiring) return;
+        if (!state.lastTs) state.lastTs = ts;
+        const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+        state.lastTs = ts;
+        state.cursorTime = (state.cursorTime + dt * 0.85) % DURATION;
+
+        renderAll();
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      // =========================================================================
+      // INTERACCIÓN DE BOTONES Y CLIC EN ONDA/ESPECTROGRAMA
+      // =========================================================================
+      function setAcquiring(active) {
+        state.isAcquiring = active;
+        btnAcquire.classList.toggle('sci-btn--active-green', active);
+        btnStop.classList.toggle('sci-btn--active-cyan', !active);
+
+        acqInd.classList.toggle('acq-indicator--active', active);
+        acqInd.classList.toggle('acq-indicator--idle', !active);
+        acqIndText.textContent = active ? 'ADQUIRIENDO' : 'EN ESPERA';
+
+        if (active) {
+          cogStatus.textContent = 'MODO: ADQUISICIÓN ACTIVA';
+          cogMsg.textContent = 'Barrido temporal sintético en curso (0.0–12.0 s). Seguimiento sincronizado de armónicos H1–H7 y resonancias F1/F2.';
+          state.lastTs = 0;
+          state.rafId = requestAnimationFrame(tick);
+        } else {
+          if (state.rafId) cancelAnimationFrame(state.rafId);
+          cogStatus.textContent = 'MODO: SEÑAL CONGELADA';
+          cogMsg.textContent = `Adquisición detenida en t = ${state.cursorTime.toFixed(2)} s. Inspección espectral y tabla de armónicos congeladas.`;
+          renderAll();
+        }
+      }
+
+      btnAcquire.addEventListener('click', () => {
+        if (!state.isAcquiring) setAcquiring(true);
+      });
+
+      btnStop.addEventListener('click', () => {
+        setAcquiring(false);
+      });
+
+      btnFFT.addEventListener('click', () => {
+        state.showEnvelope = !state.showEnvelope;
+        btnFFT.classList.toggle('sci-btn--active-magenta', state.showEnvelope);
+        fftSubLabel.textContent = state.showEnvelope ? 'Envolvente: ON' : 'Envolvente: OFF';
+        cogStatus.textContent = state.showEnvelope ? 'FFT: ENVOLVENTE ACTIVA' : 'FFT: TRAZA SIMPLE';
+        cogMsg.textContent = state.showEnvelope
+          ? 'Curva envolvente espectral / formantes (magenta) activada sobre el espectro FFT vertical.'
+          : 'Envolvente espectral oculta. Visualizando únicamente los picos armónicos FFT en cian.';
+        drawVerticalFFT();
+      });
+
+      btnAnalyze.addEventListener('click', () => {
+        const f0 = getSyntheticF0(state.cursorTime);
+        const jitter = (0.26 + Math.random() * 0.28).toFixed(2);
+        const shimmer = (1.55 + Math.random() * 0.95).toFixed(2);
+        const hnr = (20.8 + Math.random() * 4.2).toFixed(1);
+        const cpps = (13.8 + Math.random() * 3.0).toFixed(1);
+
+        paramCells.f0.val.textContent = f0.toFixed(1);
+        paramCells.jitter.val.textContent = jitter;
+        paramCells.shimmer.val.textContent = shimmer;
+        paramCells.hnr.val.textContent = hnr;
+        paramCells.cpps.val.textContent = cpps;
+
+        Object.values(paramCells).forEach((p) => {
+          p.cell.classList.add('param-cell--pulse');
+          setTimeout(() => p.cell.classList.remove('param-cell--pulse'), 320);
+        });
+
+        cogStatus.textContent = 'MODO: ANÁLISIS COMPLETO';
+        cogMsg.textContent = `Parámetros acústicos sintéticos actualizados en t = ${state.cursorTime.toFixed(2)} s (F0=${f0.toFixed(1)} Hz, HNR=${hnr} dB). Módulo cognitivo listo.`;
+      });
+
+      btnCompare.addEventListener('click', () => {
+        state.compareMode = !state.compareMode;
+        btnCompare.classList.toggle('sci-btn--active-violet', state.compareMode);
+        cogStatus.textContent = state.compareMode ? 'MODO: COMPARACIÓN ACTIVA' : 'MODO: TRAZA ÚNICA';
+        cogMsg.textContent = state.compareMode
+          ? 'Superposición de traza espectral de referencia (violeta) activa en el espectro FFT vertical.'
+          : 'Modo comparación desactivado. Visualizando únicamente el espectro sintético actual.';
+        drawVerticalFFT();
+      });
+
+      // Permitir clic en la forma de onda de rango largo para mover el cursor
+      cWave.addEventListener('click', (e) => {
+        const rect = cWave.getBoundingClientRect();
+        const padL = 44, padR = 12;
+        const relX = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / (rect.width - padL - padR)));
+        state.cursorTime = relX * DURATION;
+        renderAll();
+      });
+
+      // Redibujo automático ante cambios de tamaño
+      const ro = new ResizeObserver(() => renderAll());
+      ro.observe(cSpec.parentElement);
+      ro.observe(cFFT.parentElement);
+      ro.observe(cVowel.parentElement);
+      ro.observe(cWave.parentElement);
+
+      window.addEventListener('load', renderAll);
+    })();
+  </script>
+</body>
+</html>

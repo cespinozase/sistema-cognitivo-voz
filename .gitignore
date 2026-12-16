@@ -1,0 +1,21 @@
+# Bases de datos completas locales (no subir gigabytes a GitHub)
+data base/
+
+# Repositorios externos descargados y archivos comprimidos/documentos locales
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+*.docx
+HTK-BENCHMARK/
+Libreria_Fonetica3-master/
+Neurovoz_Dababase-main/
+
+# Respaldos locales pesados y temporales
+BACKUP_*/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
