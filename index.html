@@ -2548,6 +2548,16 @@
       <button class="auth-btn secondary" id="auth-reset" type="button" style="width:100%;margin-top:8px">RECUPERAR CONTRASEÑA</button>
       <div id="auth-message" role="status" aria-live="polite"></div>
     </form>
+    <form class="auth-card" id="auth-recovery-form" hidden>
+      <div class="auth-kicker">RECUPERACIÓN DE CUENTA</div>
+      <h1 class="auth-title">Nueva contraseña</h1>
+      <p class="auth-copy">Ingresa y confirma tu nueva contraseña para recuperar el acceso.</p>
+      <label for="auth-new-password">NUEVA CONTRASEÑA</label>
+      <input class="auth-field" id="auth-new-password" type="password" autocomplete="new-password" required minlength="8" placeholder="Mínimo 8 caracteres">
+      <label for="auth-confirm-password">CONFIRMAR CONTRASEÑA</label>
+      <input class="auth-field" id="auth-confirm-password" type="password" autocomplete="new-password" required minlength="8" placeholder="Repite la contraseña">
+      <button class="auth-btn" id="auth-update-password" type="submit" style="width:100%;margin-top:14px">GUARDAR NUEVA CONTRASEÑA</button>
+    </form>
   </section>
   <div id="auth-session-bar"><span id="auth-user-label"></span><button id="auth-signout" type="button">CERRAR SESIÓN</button></div>
 
