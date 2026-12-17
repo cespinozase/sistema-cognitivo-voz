@@ -91,7 +91,16 @@ export function createVoiceCloud() {
       });
       if (uploadError) throw uploadError;
 
-      const safeSnapshot = toPlain(snapshot);
+      // Persistir solo los resultados interpretables; excluir buffers FFT/STFT y arrays de alta densidad.
+      const safeSnapshot = {
+        metrics: toPlain(snapshot?.metrics || {}),
+        perturbation: toPlain(snapshot?.perturbation || {}),
+        formants: toPlain(snapshot?.formants || {}),
+        quality: toPlain(snapshot?.quality || {}),
+        provenance: toPlain(snapshot?.provenance || {}),
+        sampleRate: Number(snapshot?.sampleRate) || sampleRate,
+        analyzedAt: snapshot?.analyzedAt || new Date().toISOString()
+      };
       const row = {
         id, user_id: user.id, storage_path: storagePath,
         recorded_at: canonicalAudio?.metadata?.recordedAt || new Date().toISOString(),
