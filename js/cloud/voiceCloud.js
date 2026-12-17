@@ -144,11 +144,11 @@ export function mountVoiceAccount(cloud) {
         <label>Correo electrónico<input id="vc-email" type="email" autocomplete="email" required></label>
         <label>Contraseña<input id="vc-password" type="password" autocomplete="current-password" minlength="8" required></label>
         <button class="vc-primary" id="vc-submit" type="button">ENTRAR</button>
-        <p class="vc-note" id="vc-auth-note">Tus registros quedarán vinculados a esta cuenta.</p>
+        <label class="vc-consent"><input id="vc-consent-auth" type="checkbox"> Autorizo guardar mis grabaciones de voz y resultados acústicos en mi cuenta privada para consultar mi progresión. Puedo retirar mi consentimiento.</label><p class="vc-note" id="vc-auth-note">El almacenamiento en la nube solo se activa con esta autorización.</p>
       </div>
       <div id="vc-user" hidden>
         <div class="vc-userline"><span id="vc-user-email"></span><button id="vc-logout" type="button">CERRAR SESIÓN</button></div>
-        <h3>MI PROGRESIÓN</h3>
+        <label class="vc-consent"><input id="vc-consent-user" type="checkbox"> Autorizo guardar mis grabaciones y resultados para el seguimiento personal.</label><h3>MI PROGRESIÓN</h3>
         <div class="vc-periods"><button data-days="7">7 DÍAS</button><button data-days="14">14 DÍAS</button><button data-days="30" class="active">1 MES</button><button data-days="90">3 MESES</button></div>
         <div class="vc-summary" id="vc-summary">Cargando historial…</div>
         <div class="vc-chart-wrap"><canvas id="vc-chart" width="720" height="220"></canvas></div>
@@ -168,7 +168,7 @@ export function mountVoiceAccount(cloud) {
     .vc-card label{display:block;color:#9aabc3;margin:12px 0}.vc-card input{display:block;width:100%;margin-top:6px;padding:10px;background:#050914;border:1px solid #26364e;color:#fff;outline-color:#00f0ff}
     .vc-tabs,.vc-periods{display:flex;gap:6px;margin:12px 0}.vc-tabs button,.vc-periods button,.vc-userline button{background:#101a2c;border:1px solid #30425d;color:#9aabc3;padding:8px;cursor:pointer}
     .vc-tabs button.active,.vc-periods button.active{border-color:#00f0ff;color:#00f0ff}.vc-primary{width:100%;padding:11px;background:#06303a;border:1px solid #00f0ff;color:#00f0ff;font-weight:700;cursor:pointer}
-    .vc-note{color:#75869e;font-size:11px;line-height:1.5;margin-top:12px}.vc-status{min-height:18px;color:#00ff9d;margin-top:10px}.vc-userline{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#b7c8dc;overflow-wrap:anywhere}
+    .vc-consent{display:flex!important;align-items:flex-start;gap:8px;color:#aebed2!important;font-size:11px!important;line-height:1.5}.vc-consent input{width:auto!important;margin:2px 0 0!important;accent-color:#00f0ff}.vc-note{color:#75869e;font-size:11px;line-height:1.5;margin-top:12px}.vc-status{min-height:18px;color:#00ff9d;margin-top:10px}.vc-userline{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#b7c8dc;overflow-wrap:anywhere}
     .vc-summary{color:#b9c9dc;padding:10px;background:#070c18;border:1px solid #20304a}.vc-chart-wrap{height:190px;background:#060a14;margin-top:10px;border:1px solid #1b2b42}.vc-chart-wrap canvas{width:100%;height:100%}
     .vc-records{max-height:190px;overflow:auto;margin-top:10px}.vc-record{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid #1d2a40;color:#b7c8dc}.vc-record small{color:#7487a2}
   `;
@@ -176,6 +176,16 @@ export function mountVoiceAccount(cloud) {
 
   const $ = (id) => overlay.querySelector('#' + id);
   let mode = 'login', currentDays = 30, records = [];
+  const consentSaved = localStorage.getItem('voice-cloud-consent') === 'accepted';
+  $('vc-consent-auth').checked = consentSaved;
+  $('vc-consent-user').checked = consentSaved;
+  function syncConsent(checked) {
+    localStorage.setItem('voice-cloud-consent', checked ? 'accepted' : 'declined');
+    $('vc-consent-auth').checked = checked;
+    $('vc-consent-user').checked = checked;
+  }
+  $('vc-consent-auth').addEventListener('change', e => syncConsent(e.target.checked));
+  $('vc-consent-user').addEventListener('change', e => syncConsent(e.target.checked));
   const status = (message, bad = false) => { $('vc-status').textContent = message || ''; $('vc-status').style.color = bad ? '#ff6b9d' : '#00ff9d'; };
   const signedIn = (user) => {
     $('vc-auth').hidden = Boolean(user);
