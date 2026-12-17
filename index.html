@@ -2508,9 +2508,49 @@
         color: var(--text-muted);
       }
     }
+  
+    /* AUTENTICACIÓN SUPABASE · CAPA DE ACCESO */
+    body:not(.auth-ready) .app-shell { visibility: hidden !important; }
+    #auth-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 15%, #101a32 0%, #060812 62%); }
+    #auth-screen[hidden] { display: none !important; }
+    .auth-card { width: min(420px, 100%); padding: 28px; background: #0b0f1e; border: 1px solid rgba(0,240,255,.35); box-shadow: 0 20px 70px #0009; }
+    .auth-kicker { color: #00f0ff; font: 700 10px Consolas, monospace; letter-spacing: .16em; margin-bottom: 12px; }
+    .auth-title { color: #e2ecf8; font: 700 20px "Segoe UI",sans-serif; margin-bottom: 8px; }
+    .auth-copy { color: #8b9bb4; font: 12px/1.5 "Segoe UI",sans-serif; margin-bottom: 22px; }
+    .auth-field { display:block; width:100%; margin: 7px 0 13px; padding: 12px; color:#e2ecf8; background:#04060d; border:1px solid rgba(0,240,255,.25); outline:none; }
+    .auth-field:focus { border-color:#00f0ff; }
+    .auth-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+    .auth-btn { flex:1; min-width:120px; padding:11px 13px; border:1px solid #00f0ff; background:rgba(0,240,255,.12); color:#00f0ff; font:700 10px Consolas,monospace; cursor:pointer; }
+    .auth-btn.secondary { border-color:rgba(138,99,255,.5); color:#cbbaff; background:transparent; }
+    .auth-btn:disabled { opacity:.5; cursor:wait; }
+    #auth-message { min-height:18px; margin-top:14px; color:#00ff9d; font:11px/1.4 Consolas,monospace; }
+    #auth-session-bar { position:fixed; z-index:9999; top:4px; right:8px; display:none; align-items:center; gap:8px; padding:4px 8px; background:#0b0f1e; border:1px solid rgba(0,240,255,.3); color:#8b9bb4; font:10px Consolas,monospace; }
+    body.auth-ready #auth-session-bar { display:flex; }
+    #auth-signout { padding:4px 8px; border:1px solid #ff2a85; color:#ff6ba9; background:transparent; cursor:pointer; font:700 9px Consolas,monospace; }
+
   </style>
 </head>
 <body>
+  
+  <section id="auth-screen" aria-label="Acceso al sistema">
+    <form class="auth-card" id="auth-form">
+      <div class="auth-kicker">SISTEMA COGNITIVO · ACCESO SEGURO</div>
+      <h1 class="auth-title">Iniciar sesión</h1>
+      <p class="auth-copy">Autentícate para ingresar al entorno de análisis acústico de voz.</p>
+      <label for="auth-email">CORREO ELECTRÓNICO</label>
+      <input class="auth-field" id="auth-email" type="email" autocomplete="email" required placeholder="usuario@correo.com">
+      <label for="auth-password">CONTRASEÑA</label>
+      <input class="auth-field" id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo 6 caracteres">
+      <div class="auth-actions">
+        <button class="auth-btn" id="auth-login" type="submit">INGRESAR</button>
+        <button class="auth-btn secondary" id="auth-register" type="button">CREAR CUENTA</button>
+      </div>
+      <button class="auth-btn secondary" id="auth-reset" type="button" style="width:100%;margin-top:8px">RECUPERAR CONTRASEÑA</button>
+      <div id="auth-message" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+  <div id="auth-session-bar"><span id="auth-user-label"></span><button id="auth-signout" type="button">CERRAR SESIÓN</button></div>
+
   <div class="app-shell">
     <!-- 1. BARRA SUPERIOR COMPACTA -->
     <header class="top-bar">
