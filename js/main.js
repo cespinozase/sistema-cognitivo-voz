@@ -49,10 +49,38 @@ import { createReadoutsView } from './ui/readoutsView.js';
 import { createUniversalSourceView } from './ui/universalSourceView.js';
 import { createComparisonView } from './ui/comparisonView.js';
 import { createDeviationScaleView } from './ui/deviationScaleView.js';
+import { createVoiceCloud, mountVoiceAccount } from './cloud/voiceCloud.js';
 
 function initApp() {
   const store = createStore();
   const dbAdapter = createDatabaseAdapter(null); // Producción arranca sin proveedor inventado
+  const voiceCloud = createVoiceCloud();
+  const voiceAccount = mountVoiceAccount(voiceCloud);
+  let cloudSaveInProgress = false;
+  store.on('analysis:complete', async (analysis) => {
+    if (!voiceCloud.configured || cloudSaveInProgress || localStorage.getItem('voice-cloud-consent') !== 'accepted') return;
+    try {
+      const user = await voiceCloud.getUser();
+      const canonicalAudio = store.state.source?.canonicalAudio;
+      if (!user || !canonicalAudio || !analysis?.snapshot) return;
+      cloudSaveInProgress = true;
+      const result = await voiceCloud.saveRecording({
+        canonicalAudio,
+        snapshot: analysis.snapshot,
+        durationSeconds: store.state.audio.recordedDuration,
+        sourceType: store.state.source?.sourceType
+      });
+      if (result.saved) {
+        console.info('[VoiceCloud] Análisis guardado en el historial privado.', result.id);
+        voiceAccount.notifySaved();
+      }
+    } catch (error) {
+      console.error('[VoiceCloud] No se pudo guardar el análisis. La sesión local permanece disponible.', error);
+      store.setCognitive('NO SE GUARDÓ EN LA NUBE', 'El análisis permanece en esta sesión. Comprueba la conexión e inténtalo de nuevo.');
+    } finally {
+      cloudSaveInProgress = false;
+    }
+  });
 
   // Referencias DOM esenciales
   const cSpec = document.getElementById('canvas-spectrogram');
