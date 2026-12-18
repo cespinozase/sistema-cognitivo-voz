@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel privado de analista | Sistema Cognitivo de Voz</title>
+<style>
+:root{color-scheme:dark;font-family:Segoe UI,Arial,sans-serif;background:#060812;color:#e2ecf8}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:radial-gradient(ellipse at top,#101a32,#060812 65%);min-height:100vh}
+main{max-width:1180px;margin:auto}.card{background:#0b0f1e;border:1px solid #164451;padding:20px;margin:14px 0;border-radius:5px}
+h1,h2{color:#00f0ff}p,.muted{color:#9eacc2}.field{display:flex;gap:10px;flex-wrap:wrap}
+input,button{padding:11px;background:#04060d;border:1px solid #1d7180;color:#e2ecf8}
+button{cursor:pointer;color:#00f0ff;font-weight:700}button:disabled{opacity:.5}
+#dashboard[hidden],#login[hidden]{display:none}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px;border-bottom:1px solid #233047;text-align:left;vertical-align:top}th{color:#00f0ff}a{color:#00f0ff}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:460px;max-height:230px;overflow:auto;background:#050914;padding:10px}
+.badge{font:11px Consolas;color:#00ff9d}.scroll{overflow:auto}#message{min-height:20px;color:#00ff9d}
+</style>
+</head>
+<body><main>
+<header><p class="badge">SISTEMA COGNITIVO · ACCESO RESTRINGIDO</p><h1>Panel de analista</h1><p>Consulta privada de participantes, grabaciones originales y resultados almacenados.</p></header>
+<section class="card" id="login"><h2>Ingreso del analista</h2><p>Ingresa el correo autorizado. Recibirás un enlace de acceso de un solo uso.</p><div class="field"><input id="email" type="email" value="cespinozase@gmail.com" autocomplete="email" required><button id="login-btn">ENVIAR ENLACE DE ACCESO</button></div><div id="message" role="status"></div></section>
+<section id="dashboard" hidden>
+<div class="card"><div class="field" style="justify-content:space-between;align-items:center"><div><h2>Registros almacenados</h2><span id="who" class="badge"></span></div><button id="refresh">ACTUALIZAR</button><button id="logout">CERRAR SESIÓN</button></div><p id="summary"></p></div>
+<div class="card"><h2>Participantes</h2><div class="scroll"><table><thead><tr><th>Nombre</th><th>Edad</th><th>Sexo</th><th>Correo</th><th>Registro</th></tr></thead><tbody id="participants"></tbody></table></div></div>
+<div class="card"><h2>Grabaciones y análisis</h2><div class="scroll"><table><thead><tr><th>Participante</th><th>Fecha</th><th>Duración</th><th>Audio original</th><th>Resultados</th><th>Correo</th></tr></thead><tbody id="recordings"></tbody></table></div></div>
+</section>
+</main><script type="module" src="./js/analyst.js"></script></body></html>
