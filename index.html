@@ -2509,56 +2509,70 @@
       }
     }
   
-    /* AUTENTICACIÓN SUPABASE · CAPA DE ACCESO */
-    body:not(.auth-ready) .app-shell { visibility: hidden !important; }
-    #auth-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 15%, #101a32 0%, #060812 62%); }
-    #auth-screen[hidden] { display: none !important; }
-    .auth-card { width: min(420px, 100%); padding: 28px; background: #0b0f1e; border: 1px solid rgba(0,240,255,.35); box-shadow: 0 20px 70px #0009; }
-    .auth-kicker { color: #00f0ff; font: 700 10px Consolas, monospace; letter-spacing: .16em; margin-bottom: 12px; }
-    .auth-title { color: #e2ecf8; font: 700 20px "Segoe UI",sans-serif; margin-bottom: 8px; }
-    .auth-copy { color: #8b9bb4; font: 12px/1.5 "Segoe UI",sans-serif; margin-bottom: 22px; }
-    .auth-field { display:block; width:100%; margin: 7px 0 13px; padding: 12px; color:#e2ecf8; background:#04060d; border:1px solid rgba(0,240,255,.25); outline:none; }
-    .auth-field:focus { border-color:#00f0ff; }
-    .auth-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
-    .auth-btn { flex:1; min-width:120px; padding:11px 13px; border:1px solid #00f0ff; background:rgba(0,240,255,.12); color:#00f0ff; font:700 10px Consolas,monospace; cursor:pointer; }
-    .auth-btn.secondary { border-color:rgba(138,99,255,.5); color:#cbbaff; background:transparent; }
-    .auth-btn:disabled { opacity:.5; cursor:wait; }
-    #auth-message { min-height:18px; margin-top:14px; color:#00ff9d; font:11px/1.4 Consolas,monospace; }
-    #auth-session-bar { position:fixed; z-index:9999; top:4px; right:8px; display:none; align-items:center; gap:8px; padding:4px 8px; background:#0b0f1e; border:1px solid rgba(0,240,255,.3); color:#8b9bb4; font:10px Consolas,monospace; }
-    body.auth-ready #auth-session-bar { display:flex; }
-    #auth-signout { padding:4px 8px; border:1px solid #ff2a85; color:#ff6ba9; background:transparent; cursor:pointer; font:700 9px Consolas,monospace; }
-
+    /* ACCESO DE PARTICIPANTES Y CONSENTIMIENTO */
+    body:not(.participant-ready) .app-shell { visibility: hidden !important; }
+    #participant-screen { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:18px; overflow:auto; background:radial-gradient(ellipse at 50% 15%,#101a32 0%,#060812 62%); }
+    #participant-screen[hidden] { display:none !important; }
+    .participant-card { width:min(520px,100%); max-height:calc(100dvh - 36px); overflow:auto; padding:26px; background:#0b0f1e; border:1px solid rgba(0,240,255,.35); box-shadow:0 20px 70px #0009; }
+    .participant-kicker { color:#00f0ff; font:700 10px Consolas,monospace; letter-spacing:.16em; margin-bottom:12px; }
+    .participant-title { color:#e2ecf8; font:700 20px "Segoe UI",sans-serif; margin-bottom:8px; }
+    .participant-copy { color:#8b9bb4; font:12px/1.5 "Segoe UI",sans-serif; margin-bottom:18px; }
+    .participant-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .participant-field { display:block; min-width:0; margin:7px 0 12px; color:#8b9bb4; font:700 9px Consolas,monospace; letter-spacing:.06em; }
+    .participant-field.full { grid-column:1/-1; }
+    .participant-field input,.participant-field select { display:block; width:100%; margin-top:6px; padding:11px; color:#e2ecf8; background:#04060d; border:1px solid rgba(0,240,255,.25); outline:none; font:12px "Segoe UI",sans-serif; }
+    .participant-field input:focus,.participant-field select:focus { border-color:#00f0ff; }
+    .participant-consent { display:flex; align-items:flex-start; gap:9px; margin:12px 0; color:#b8c6d9; font:11px/1.5 "Segoe UI",sans-serif; user-select:text; }
+    .participant-consent input { margin-top:2px; accent-color:#00f0ff; flex-shrink:0; }
+    .participant-note { padding:9px 10px; border-left:2px solid #8a63ff; background:#11152a; color:#9eacc2; font:10px/1.5 "Segoe UI",sans-serif; margin:12px 0; }
+    .participant-btn { width:100%; margin-top:8px; padding:12px; border:1px solid #00f0ff; background:rgba(0,240,255,.12); color:#00f0ff; font:700 10px Consolas,monospace; cursor:pointer; }
+    .participant-btn:disabled { opacity:.5; cursor:wait; }
+    #participant-message { min-height:18px; margin-top:12px; color:#00ff9d; font:11px/1.4 Consolas,monospace; }
+    #participant-session-bar { position:fixed; z-index:9999; top:4px; right:8px; display:none; align-items:center; gap:8px; padding:4px 8px; background:#0b0f1e; border:1px solid rgba(0,240,255,.3); color:#8b9bb4; font:10px Consolas,monospace; }
+    body.participant-ready #participant-session-bar { display:flex; }
+    #participant-change { padding:4px 8px; border:1px solid #ff2a85; color:#ff6ba9; background:transparent; cursor:pointer; font:700 9px Consolas,monospace; }
+    @media(max-width:520px) { .participant-grid { grid-template-columns:1fr; } .participant-field.full { grid-column:auto; } .participant-card { padding:20px; } }
   </style>
 </head>
 <body>
   
-  <section id="auth-screen" aria-label="Acceso al sistema">
-    <form class="auth-card" id="auth-form">
-      <div class="auth-kicker">SISTEMA COGNITIVO · ACCESO SEGURO</div>
-      <h1 class="auth-title">Iniciar sesión</h1>
-      <p class="auth-copy">Autentícate para ingresar al entorno de análisis acústico de voz.</p>
-      <label for="auth-email">CORREO ELECTRÓNICO</label>
-      <input class="auth-field" id="auth-email" type="email" autocomplete="email" required placeholder="usuario@correo.com">
-      <label for="auth-password">CONTRASEÑA</label>
-      <input class="auth-field" id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo 6 caracteres">
-      <div class="auth-actions">
-        <button class="auth-btn" id="auth-login" type="submit">INGRESAR</button>
-        <button class="auth-btn secondary" id="auth-register" type="button">CREAR CUENTA</button>
+  <section id="participant-screen" aria-label="Registro de participante">
+    <form class="participant-card" id="participant-form">
+      <div class="participant-kicker">SISTEMA COGNITIVO · REGISTRO DE PARTICIPANTE</div>
+      <h1 class="participant-title">Datos del participante</h1>
+      <p class="participant-copy">Completa tus datos para iniciar una sesión de análisis acústico de voz. No necesitas crear una cuenta ni una contraseña.</p>
+      <div class="participant-grid">
+        <label class="participant-field full">NOMBRE Y APELLIDOS
+          <input id="participant-name" name="full_name" type="text" autocomplete="name" maxlength="160" required placeholder="Nombres y apellidos">
+        </label>
+        <label class="participant-field">EDAD
+          <input id="participant-age" name="age" type="number" min="18" max="120" step="1" required placeholder="Edad">
+        </label>
+        <label class="participant-field">SEXO
+          <select id="participant-sex" name="sex" required>
+            <option value="" selected disabled>Seleccionar</option>
+            <option value="masculino">Masculino</option>
+            <option value="femenino">Femenino</option>
+            <option value="no_indica">Prefiero no indicar</option>
+          </select>
+        </label>
+        <label class="participant-field full">CORREO ELECTRÓNICO (OPCIONAL)
+          <input id="participant-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nombre@correo.com">
+        </label>
       </div>
-      <button class="auth-btn secondary" id="auth-reset" type="button" style="width:100%;margin-top:8px">RECUPERAR CONTRASEÑA</button>
-      <div id="auth-message" role="status" aria-live="polite"></div>
-    </form>
-    <form class="auth-card" id="auth-recovery-form" hidden>
-      <div class="auth-kicker">RECUPERACIÓN DE CUENTA</div>
-      <h1 class="auth-title">Nueva contraseña</h1>
-      <p class="auth-copy">Ingresa y confirma tu nueva contraseña para recuperar el acceso.</p>
-      <label for="auth-new-password">NUEVA CONTRASEÑA</label>
-      <input class="auth-field" id="auth-new-password" type="password" autocomplete="new-password" required minlength="8" placeholder="Mínimo 8 caracteres">
-      <label for="auth-confirm-password">CONFIRMAR CONTRASEÑA</label>
-      <input class="auth-field" id="auth-confirm-password" type="password" autocomplete="new-password" required minlength="8" placeholder="Repite la contraseña">
-      <button class="auth-btn" id="auth-update-password" type="submit" style="width:100%;margin-top:14px">GUARDAR NUEVA CONTRASEÑA</button>
+      <div class="participant-note">Por el momento, el correo se registra como dato de contacto opcional. El envío automático de informes por email todavía no está habilitado.</div>
+      <label class="participant-consent">
+        <input id="participant-consent" type="checkbox" required>
+        <span>Autorizo el almacenamiento privado de la grabación de voz original y de los resultados derivados del análisis acústico, para su consulta y procesamiento dentro de este sistema. Comprendo que estos datos son personales y que el audio no será público.</span>
+      </label>
+      <button class="participant-btn" id="participant-submit" type="submit">INGRESAR AL SISTEMA</button>
+      <div id="participant-message" role="status" aria-live="polite"></div>
     </form>
   </section>
+  <div id="participant-session-bar" aria-live="polite">
+    <span id="participant-session-label">PARTICIPANTE</span>
+    <button id="participant-change" type="button">CAMBIAR</button>
+  </div>
   <div id="auth-session-bar"><span id="auth-user-label"></span><button id="auth-signout" type="button">CERRAR SESIÓN</button></div>
 
   <div class="app-shell">
@@ -2955,7 +2969,7 @@
     </div>
   </aside>
 
-  <script type="module" src="./js/auth.js"></script>
+  <script type="module" src="./js/participant.js"></script>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>
