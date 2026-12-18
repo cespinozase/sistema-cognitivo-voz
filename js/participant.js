@@ -15,9 +15,12 @@ const message = $('participant-message');
 const submit = $('participant-submit');
 let participant = null;
 let activeRecordingPromise = null;
+let latestAnalyzedRecordingId = null;
 
 export function beginVoiceCaptureSession() {
   activeRecordingPromise = null;
+  latestAnalyzedRecordingId = null;
+  $('participant-send-report')?.classList.remove('visible');
 }
 
 function showMessage(text, error = false) {
@@ -70,13 +73,13 @@ async function registerParticipant(data) {
     p_age: data.age,
     p_sex: data.sex,
     p_email: data.email || null,
-    p_email_consent: false,
+    p_email_consent: data.email_consent,
     p_audio_storage_consent: true
   });
   if (error) throw error;
   const id = typeof result === 'string' ? result : (result?.id || result?.participant_id || result?.[0]?.id);
   if (!id) throw new Error('El servidor no devolvió el identificador del participante.');
-  participant = { id, full_name: data.full_name, age: data.age, sex: data.sex, email: data.email || null };
+  participant = { id, full_name: data.full_name, age: data.age, sex: data.sex, email: data.email || null, email_consent: data.email_consent };
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(participant));
   $('participant-session-label').textContent = participant.full_name.toUpperCase();
   setReady(true);
@@ -90,6 +93,13 @@ form?.addEventListener('submit', async (event) => {
     showMessage('El registro está habilitado para mayores de edad (18 años o más).', true);
     return;
   }
+  const emailConsent = $('participant-email-consent')?.checked === true;
+  const email = $('participant-email').value.trim();
+  if (emailConsent && !email) {
+    showMessage('Para recibir resultados por correo, ingresa primero una dirección válida.', true);
+    $('participant-email').focus();
+    return;
+  }
   if (!$('participant-consent').checked) {
     showMessage('Debes aceptar el consentimiento para continuar.', true);
     return;
@@ -98,7 +108,8 @@ form?.addEventListener('submit', async (event) => {
     full_name: $('participant-name').value.trim(),
     age,
     sex: $('participant-sex').value,
-    email: $('participant-email').value.trim()
+    email,
+    email_consent: emailConsent
   };
   if (data.full_name.length < 3) { showMessage('Ingresa tu nombre y apellidos.', true); return; }
   submit.disabled = true;
@@ -115,6 +126,7 @@ $('participant-change')?.addEventListener('click', () => {
   if (!confirm('¿Deseas cerrar esta sesión de participante? Las grabaciones ya guardadas permanecerán almacenadas.')) return;
   participant = null;
   activeRecordingPromise = null;
+  latestAnalyzedRecordingId = null;
   sessionStorage.removeItem(STORAGE_KEY);
   location.reload();
 });
@@ -166,7 +178,36 @@ export async function persistRecordingAnalysis(analysis) {
     p_channels: 1
   });
   if (error) throw error;
+  latestAnalyzedRecordingId = recording.id;
+  const sendButton = $('participant-send-report');
+  if (sendButton && participant.email && participant.email_consent) sendButton.classList.add('visible');
   return recording.id;
 }
+
+$('participant-send-report')?.addEventListener('click', async () => {
+  const button = $('participant-send-report');
+  if (!participant?.email || !participant?.email_consent || !latestAnalyzedRecordingId) {
+    showMessage('No hay resultados listos o no autorizaste el envío por correo.', true);
+    return;
+  }
+  button.disabled = true;
+  button.textContent = 'ENVIANDO…';
+  showMessage('Enviando tus resultados al correo registrado…');
+  try {
+    const { data, error } = await supabase.functions.invoke('send-voice-report', {
+      body: { action: 'send_report', recording_id: latestAnalyzedRecordingId }
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.message || 'No se pudo confirmar el envío.');
+    showMessage(`Resultados enviados a ${participant.email}. Tu evaluación permanece almacenada.`, false);
+    button.textContent = 'RESULTADOS ENVIADOS';
+    button.classList.remove('visible');
+  } catch (error) {
+    console.error('[Correo] Error de envío:', error);
+    showMessage(error?.message || 'No se pudo enviar el correo. Tus datos siguen guardados.', true);
+    button.textContent = 'REINTENTAR ENVÍO';
+    button.disabled = false;
+  }
+});
 
 restoreParticipant();
