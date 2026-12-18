@@ -1,11 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const URL='https://eruoicmutbnabcdnlnih.supabase.co';
+const SUPABASE_URL='https://eruoicmutbnabcdnlnih.supabase.co';
 const KEY='sb_publishable__gVpaJqIenNHnQkLl9awIA_fi-vQZ5k';
-const supabase=createClient(URL,KEY);
+const supabase=createClient(SUPABASE_URL,KEY);
 const $=id=>document.getElementById(id);
 function message(text,error=false){$('message').textContent=text;$('message').style.color=error?'#ff6ba9':'#00ff9d';}
 function date(v){return v?new Date(v).toLocaleString('es-PE'):'—';}
-function downloadJson(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+function downloadJson(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=window.URL.createObjectURL(blob);a.download=name;a.click();window.URL.revokeObjectURL(a.href);}
 async function loadDashboard(){
  const {data:{session}}=await supabase.auth.getSession();
  if(!session){$('login').hidden=false;$('dashboard').hidden=true;return;}
