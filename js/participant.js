@@ -24,9 +24,16 @@ export function beginVoiceCaptureSession() {
 }
 
 function showMessage(text, error = false) {
-  if (!message) return;
-  message.textContent = text;
-  message.style.color = error ? '#ff6ba9' : '#00ff9d';
+  if (message) {
+    message.textContent = text;
+    message.style.color = error ? '#ff6ba9' : '#00ff9d';
+  }
+  const sendStatus = $('participant-send-status');
+  if (sendStatus) {
+    sendStatus.textContent = text;
+    sendStatus.style.color = error ? '#ff6ba9' : '#00ff9d';
+    sendStatus.style.display = text ? 'block' : 'none';
+  }
 }
 function setReady(value) {
   document.body.classList.toggle('participant-ready', Boolean(value));
