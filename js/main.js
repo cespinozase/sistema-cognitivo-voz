@@ -49,7 +49,7 @@ import { createReadoutsView } from './ui/readoutsView.js';
 import { createUniversalSourceView } from './ui/universalSourceView.js';
 import { createComparisonView } from './ui/comparisonView.js';
 import { createDeviationScaleView } from './ui/deviationScaleView.js';
-import { persistMicrophoneRecording, persistRecordingAnalysis } from './participant.js';
+import { beginVoiceCaptureSession, persistMicrophoneRecording, persistRecordingAnalysis } from './participant.js';
 
 function initApp() {
   const store = createStore();
@@ -1131,6 +1131,7 @@ function initApp() {
     },
 
     onReady(info) {
+      beginVoiceCaptureSession();
       const w = ensureWorker();
       if (!w) {
         micCapture.stop('worker-error');
