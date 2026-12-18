@@ -195,7 +195,7 @@ $('participant-send-report')?.addEventListener('click', async () => {
   showMessage('Enviando tus resultados al correo registrado…');
   try {
     const { data, error } = await supabase.functions.invoke('send-voice-report', {
-      body: { recording_id: latestAnalyzedRecordingId }
+      body: { action: 'send_report', recording_id: latestAnalyzedRecordingId }
     });
     if (error) throw error;
     if (!data?.success) throw new Error(data?.message || 'No se pudo confirmar el envío.');
