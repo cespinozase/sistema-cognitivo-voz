@@ -49,6 +49,7 @@ import { createReadoutsView } from './ui/readoutsView.js';
 import { createUniversalSourceView } from './ui/universalSourceView.js';
 import { createComparisonView } from './ui/comparisonView.js';
 import { createDeviationScaleView } from './ui/deviationScaleView.js';
+import { beginVoiceCaptureSession, persistMicrophoneRecording, persistRecordingAnalysis } from './participant.js';
 
 function initApp() {
   const store = createStore();
@@ -152,6 +153,7 @@ function initApp() {
   let compareLongPressTimer = null;
   let compareLongPressFired = false;
   let lastClipNoticeTs = 0;
+  let persistedCaptureSessionId = null;
 
   // =========================================================================
   // WORKER DSP ÚNICO (Module Web Worker con resolución segura de URL — I3)
@@ -258,6 +260,7 @@ function initApp() {
           enriched.snapshot.takeId = curSessionId;
         }
         store.setAnalysisResult(enriched);
+        persistRecordingAnalysis(enriched).catch((err) => console.error('[Persistencia] No se pudo guardar el análisis:', err));
         store.setStatus(FSM_STATES.FROZEN);
         readoutsView.pulseParamCells();
 
@@ -1128,6 +1131,7 @@ function initApp() {
     },
 
     onReady(info) {
+      beginVoiceCaptureSession();
       const w = ensureWorker();
       if (!w) {
         micCapture.stop('worker-error');
@@ -1237,6 +1241,13 @@ function initApp() {
     const hasAudio = store.state.audio.recordedDuration > 0;
     const nextStatus = hasAudio ? FSM_STATES.FROZEN : FSM_STATES.IDLE;
     store.setStatus(nextStatus);
+
+    // Persistir audio original de la captura una sola vez por sesión.
+    const captureSessionId = store.state.capture.sessionId;
+    if (hasAudio && store.state.audio.bufferRef && captureSessionId && persistedCaptureSessionId !== captureSessionId) {
+      persistedCaptureSessionId = captureSessionId;
+      persistMicrophoneRecording(store.state.audio.bufferRef, store.state.audio.recordedDuration).catch((err) => console.error('[Persistencia] No se pudo guardar la grabación:', err));
+    }
 
     // Convergencia al Contrato PCM Canónico para captura de micrófono
     if (hasAudio && store.state.audio.bufferRef) {
