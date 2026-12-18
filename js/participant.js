@@ -211,7 +211,19 @@ $('participant-send-report')?.addEventListener('click', async () => {
     button.classList.remove('visible');
   } catch (error) {
     console.error('[Correo] Error de envío:', error);
-    showMessage(error?.message || 'No se pudo enviar el correo. Tus datos siguen guardados.', true);
+    let userMessage = 'No se pudo enviar el correo. Tus datos siguen guardados.';
+    try {
+      const response = error?.context;
+      if (response && typeof response.clone === 'function') {
+        const payload = await response.clone().json();
+        if (payload?.message) userMessage = payload.message;
+      } else if (error?.message) {
+        userMessage = error.message;
+      }
+    } catch {
+      if (error?.message) userMessage = error.message;
+    }
+    showMessage(userMessage, true);
     button.textContent = 'REINTENTAR ENVÍO';
     button.disabled = false;
   }
