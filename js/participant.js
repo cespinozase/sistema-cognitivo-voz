@@ -16,6 +16,10 @@ const submit = $('participant-submit');
 let participant = null;
 let activeRecordingPromise = null;
 
+export function beginVoiceCaptureSession() {
+  activeRecordingPromise = null;
+}
+
 function showMessage(text, error = false) {
   if (!message) return;
   message.textContent = text;
