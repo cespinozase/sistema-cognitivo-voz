@@ -2526,6 +2526,7 @@
     .participant-consent input { margin-top:2px; accent-color:#00f0ff; flex-shrink:0; }
     .participant-note { padding:9px 10px; border-left:2px solid #8a63ff; background:#11152a; color:#9eacc2; font:10px/1.5 "Segoe UI",sans-serif; margin:12px 0; }
     #participant-send-report { position:fixed; z-index:9998; right:14px; bottom:14px; display:none; padding:12px 18px; border:1px solid #00ff9d; background:#06251f; color:#00ff9d; font:700 11px Consolas,monospace; cursor:pointer; box-shadow:0 5px 25px #0009; }
+    #participant-send-status { position:fixed; z-index:9998; right:14px; bottom:62px; display:none; max-width:min(460px,calc(100vw - 28px)); padding:10px 14px; background:#0b0f1e; border:1px solid rgba(0,240,255,.4); color:#00ff9d; font:11px/1.45 Consolas,monospace; box-shadow:0 5px 25px #0009; }
     #participant-send-report.visible { display:block; }
     #participant-send-report:disabled { opacity:.55; cursor:wait; }
     .participant-btn { width:100%; margin-top:8px; padding:12px; border:1px solid #00f0ff; background:rgba(0,240,255,.12); color:#00f0ff; font:700 10px Consolas,monospace; cursor:pointer; }
@@ -2576,6 +2577,7 @@
       <div id="participant-message" role="status" aria-live="polite"></div>
     </form>
   </section>
+  <div id="participant-send-status" role="status" aria-live="polite"></div>
   <button id="participant-send-report" type="button">ENVIAR MIS RESULTADOS</button>
   <div id="participant-session-bar" aria-live="polite">
     <span id="participant-session-label">PARTICIPANTE</span>
